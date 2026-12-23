@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I love you portrait · @codesmash.rohit</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050307; }
+  .photo { position: fixed; inset: 0; overflow: auto; display: grid; place-items: safe center; }
+  #stage { display: block; max-width: 100vw; max-height: 100vh; max-height: 100dvh; touch-action: none; }  /* always fits the screen */
+  /* opening screen: red side says it, black side shows it */
+  .open { position: fixed; inset: 0; z-index: 6; overflow: auto; display: grid; grid-template: "start film" 1fr "offer film" auto / minmax(0, 1fr) 44vw; background: #a80f28; color: #fff3e4; font: 18px/1.5 system-ui, sans-serif; }
+  .start { grid-area: start; align-self: center; padding: 48px 6vw; }
+  .open h1 { margin: 0 0 24px; max-width: 9em; font: italic 700 clamp(2.6rem, min(5.4vw, 10.5vh), 6rem)/1 Georgia, serif; text-wrap: balance; }
+  .open p { margin: 0; max-width: 32em; }
+  .start p { margin-bottom: 32px; font-size: 1.15em; }
+  .btn { display: inline-block; padding: 16px 28px; border: 2px solid #fff3e4; border-radius: 10px; font: 600 18px/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn[hidden] { display: none; }
+  .main { background: #fff3e4; color: #7d0a1c; }
+  .main:hover { background: #fff; }
+  .line { background: none; color: #fff3e4; }
+  .line:hover { background: #fff3e4; color: #7d0a1c; }
+  .start .btn { margin: 0 8px 8px 0; }
+  .offer { grid-area: offer; display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; padding: 28px 6vw 32px; background: #7d0a1c; }
+  .offer h2 { margin: 0 0 4px; font: italic 700 1.6rem/1.2 Georgia, serif; }
+  .offer p { font-size: 16px; }
+  .offer .btn { flex: none; padding: 13px 20px; font-size: 16px; }
+  .film { grid-area: film; position: sticky; top: 0; height: 100vh; height: 100dvh; margin: 0; background: #000; }
+  .film video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .film figcaption { display: none; position: absolute; inset: 0; place-items: center; }
+  .film.soon figcaption { display: grid; }
+  .film.soon video, .film.soon small, .film.soon button { visibility: hidden; }
+  .film small { position: absolute; left: 16px; bottom: 16px; padding: 10px 14px; border-radius: 10px; background: #000a; color: #fff3e4; font: 13px/1.3 system-ui, sans-serif; }
+  .film button { position: absolute; right: 16px; bottom: 16px; padding: 10px 16px; border: 0; border-radius: 10px; background: #000a; color: #fff3e4; font: 500 14px system-ui, sans-serif; cursor: pointer; }
+  .open.drop { outline: 6px dashed #ffd27f; outline-offset: -14px; }
+
+  /* the portrait screen */
+  .dock { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); display: flex; width: max-content; max-width: calc(100vw - 20px); overflow: hidden; border-radius: 12px; background: #a80f28; }
+  .dock .tool { padding: 13px 18px; border: 0; background: none; color: #fff3e4; font: 500 15px/1.25 system-ui, sans-serif; text-align: center; cursor: pointer; }
+  .dock .tool:hover { background: #c91b38; }
+  .tool:focus-visible, .open :focus-visible { outline: 3px solid #ffd27f; outline-offset: 3px; }
+  .dock .tool:focus-visible { outline-offset: -3px; }
+  .insta { position: fixed; top: 16px; right: 18px; z-index: 4; color: #fff3e4; font: 14px system-ui, sans-serif; }
+  .tip { position: fixed; left: 0; right: 0; bottom: 84px; z-index: 4; margin: 0; text-align: center; color: #fff3e4; font: 16px system-ui, sans-serif; text-shadow: 0 0 6px #000, 0 0 3px #000, 0 0 2px #000; pointer-events: none; transition: opacity .4s; }
+  .tip.off { opacity: 0; }
+  #file { position: fixed; opacity: 0; pointer-events: none; }
+  #hint:not([style*="none"]) ~ .dock, #hint:not([style*="none"]) ~ .tip { display: none; }
+
+  @media (max-height: 800px) and (orientation: landscape) { .open { font-size: 16px; } .start { padding: 28px 6vw; } .start p { margin-bottom: 24px; } .open h1 { margin-bottom: 16px; } .offer { padding: 20px 6vw; } .offer h2 { font-size: 1.4rem; } .offer p { font-size: 15px; } }
+  @media (max-width: 1100px) { .offer { flex-direction: column; align-items: flex-start; } }
+  /* phones and upright tablets: one column, with the video between the two parts */
+  @media (max-width: 760px), (orientation: portrait) {
+    .open { display: block; }
+    .start { padding: 48px 24px 40px; }
+    .open h1 { font-size: clamp(2.6rem, 12vw, 5.5rem); }
+    .film { position: relative; height: auto; }
+    .film video { height: auto; max-height: 85vh; aspect-ratio: 9 / 16; }
+    .offer { padding: 32px 24px 40px; }
+    .dock .tool { padding: 12px; font-size: 14px; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) { .start { padding: 24px 6vw; } .open h1 { font-size: 2.4rem; margin-bottom: 12px; } .start p { margin-bottom: 16px; } .offer { padding: 18px 6vw; } .dock { bottom: 8px; } .tip { bottom: 64px; } }
+</style>
+</head>
+<body>
+<div class="photo"><canvas id="stage"></canvas></div>
+<a class="insta" href="https://www.instagram.com/codesmash.rohit/" target="_blank" rel="noopener">@codesmash.rohit</a>
+<input id="file" type="file" accept="image/*" tabindex="-1" aria-label="Choose a photo">
+
+<!-- the opening screen: it closes when a photo is chosen -->
+<main class="open" id="hint">
+  <section class="start">
+    <h1>Your photo, written in “I love you”</h1>
+    <p>Pick a close-up of a face, or drop one here. It never leaves your device.</p>
+    <button class="btn main" data-pick>Choose a photo</button>
+    <button class="btn line" id="back" hidden>Back to my photo</button>
+  </section>
+  <!-- put your video next to this file and name it demo.mp4 -->
+  <figure class="film"><video id="film" src="demo.mp4" poster="thumbnail.jpg" autoplay muted loop playsinline aria-label="A portrait of a woman made of tiny I love yous in 117 languages"></video><small>AI-generated photo</small><button id="pause">Pause</button><figcaption>Video coming soon</figcaption></figure>
+  <section class="offer">
+    <div>
+      <h2>Want it just like the video?</h2>
+      <p>This is the free basic code, so it won’t look like the video. We make custom videos and websites like it for your partner, someone you love, or your business.</p>
+    </div>
+    <a class="btn line" href="https://www.instagram.com/codesmash.rohit/" target="_blank" rel="noopener">Message us on Instagram</a>
+  </section>
+</main>
+
+<p class="tip" id="tip">Move over the photo to bring back its colour</p>
+<nav class="dock">
+  <button class="tool" data-pick>New photo</button>
+  <button class="tool" id="save">Save picture</button>
+  <button class="tool" id="more">Want one like the video?</button>
+</nav>
+
+<script>
+// A portrait written only with "I love you" in 12 languages.
+// Each word takes the brightness of the photo under it (black & white).
+// Move the mouse: the words under it take the photo's colour and float.
+// by @codesmash.rohit: a simple starter version, change anything you like.
+
+const WORDS = ['I love you', 'నేను నిన్ను ప్రేమిస్తున్నాను', 'मैं तुमसे प्यार करता हूँ', 'நான் உன்னை காதலிக்கிறேன்', 'Je t\'aime', 'Te amo',
+               'Ti amo', 'Ich liebe dich', '사랑해', '愛してる', 'Eu te amo', 'Я тебя люблю'];
+const FONT_PX = 9;          // text size: smaller = more detail (and slower)
+const LINE = 11;            // distance between rows
+const HOVER = 70;           // radius of the colour brush, in pixels
+
+const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
+const src = document.createElement('canvas'), sx = src.getContext('2d', { willReadFrequently: true });
+let words = [], pixels = null, W = 0, H = 0, mouse = { x: -999, y: -999 };
+
+function layout(img) {
+  // fit the photo to the window height (small screens still get a detailed picture)
+  H = Math.min(Math.max(window.innerHeight, 800), 900); W = Math.round(H * img.width / img.height);
+  cv.width = W; cv.height = H; src.width = W; src.height = H;
+  sx.drawImage(img, 0, 0, W, H); pixels = sx.getImageData(0, 0, W, H).data;
+  ctx.font = `600 ${FONT_PX}px serif`; ctx.textBaseline = 'middle';
+  // fill the canvas with rows of words
+  words = [];
+  for (let y = LINE / 2; y < H; y += LINE) {
+    let x = -Math.random() * 40;
+    while (x < W) {
+      const text = WORDS[Math.floor(Math.random() * WORDS.length)];
+      const w = ctx.measureText(text).width;
+      const cx = Math.min(W - 1, Math.max(0, Math.round(x + w / 2))), cy = Math.round(y);
+      const i = (cy * W + cx) * 4;
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      words.push({ text, x, y, w, r, g, b, lum: (0.299 * r + 0.587 * g + 0.114 * b) / 255, seed: Math.random() * 10 });
+      x += w + 4;
+    }
+  }
+  document.getElementById('hint').style.display = 'none';
+}
+
+function draw(t) {
+  ctx.fillStyle = '#050307'; ctx.fillRect(0, 0, W, H);
+  ctx.font = `600 ${FONT_PX}px serif`;
+  for (const wd of words) {
+    const dx = wd.x + wd.w / 2 - mouse.x, dy = wd.y - mouse.y;
+    const near = Math.exp(-(dx * dx + dy * dy) / (HOVER * HOVER));      // 1 under the mouse, 0 far away
+    const grey = Math.round(255 * Math.pow(wd.lum, 1.2));
+    const r = Math.round(grey + (wd.r - grey) * near), g = Math.round(grey + (wd.g - grey) * near), b = Math.round(grey + (wd.b - grey) * near);
+    const lift = near * 6 * Math.sin(t / 400 + wd.seed);                   // the floating
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillText(wd.text, wd.x, wd.y - lift);
+  }
+  requestAnimationFrame(draw);
+}
+
+document.getElementById('file').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => layout(img); img.src = URL.createObjectURL(f);
+};
+const follow = (e) => { const r = cv.getBoundingClientRect(), k = W / r.width; mouse.x = (e.clientX - r.left) * k; mouse.y = (e.clientY - r.top) * k; };
+cv.addEventListener('pointerdown', follow); cv.addEventListener('pointermove', follow);   // mouse or finger
+cv.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+document.getElementById('save').onclick = () => {
+  ctx.font = '600 14px sans-serif'; ctx.fillStyle = '#ffd6ea'; ctx.fillText('@codesmash.rohit', 12, H - 16);   // your name on the picture
+  const a = document.createElement('a'); a.download = 'i-love-you-portrait.png'; a.href = cv.toDataURL(); a.click();
+};
+requestAnimationFrame(draw);
+</script>
+<script>
+// The opening screen and the video.
+const hint = document.getElementById('hint'), film = document.getElementById('film'), back = document.getElementById('back');
+for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => document.getElementById('file').click();
+const noFilm = () => film.parentElement.classList.add('soon');
+film.onerror = noFilm; if (film.error) noFilm();
+document.getElementById('more').onclick = () => { hint.style.display = ''; back.hidden = false; film.play().catch(() => {}); };
+back.onclick = () => { hint.style.display = 'none'; film.pause(); };
+document.getElementById('file').addEventListener('change', () => film.pause());
+// pause button
+const pause = document.getElementById('pause');
+pause.onclick = () => { film.paused ? film.play() : film.pause(); };
+film.onplay = () => { pause.textContent = 'Pause'; }; film.onpause = () => { pause.textContent = 'Play'; };
+// the tip goes away once you have tried it
+cv.addEventListener('pointermove', () => setTimeout(() => document.getElementById('tip').classList.add('off'), 1500), { once: true });
+// drop a photo anywhere
+addEventListener('dragover', (e) => { e.preventDefault(); hint.classList.add('drop'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) hint.classList.remove('drop'); });
+addEventListener('drop', (e) => {
+  e.preventDefault(); hint.classList.remove('drop');
+  const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (!f) return;
+  const img = new Image(); img.onload = () => { layout(img); film.pause(); }; img.src = URL.createObjectURL(f);
+});
+</script>
+</body>
+</html>
